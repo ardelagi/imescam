@@ -1,0 +1,55 @@
+# IME Anti-Scam - isolated Compose project.
+# - Own project name and network: does not touch other containers or stacks on the host.
+# - No published ports: the bot only makes outbound connections (Discord Gateway, Gemini API).
+name: ime-anti-scam
+
+services:
+  ime-anti-scam:
+    build:
+      context: .
+      args:
+        APP_UID: "10001"
+        APP_GID: "10001"
+    image: ime-anti-scam:1.0.0
+    container_name: ime-anti-scam
+    env_file: .env
+    environment:
+      TZ: Asia/Jakarta
+      TEMP_DIR: /tmp/ime-anti-scam
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,uid=10001,gid=10001,mode=0700
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+          pids: 128
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.healthcheck"]
+      interval: 60s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - ime-anti-scam-net
+
+networks:
+  ime-anti-scam-net:
+    name: ime-anti-scam-net
+    driver: bridge
